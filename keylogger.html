@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keystroke Logger Dashboard</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --accent-color: #ef4444;
+            --accent-hover: #dc2626;
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+            --success-color: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background: var(--panel-bg);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid #334155;
+            overflow: hidden;
+        }
+
+        /* Header Styling */
+        .header {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            padding: 25px;
+            text-align: center;
+            border-bottom: 1px solid #334155;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--text-color);
+        }
+
+        .status-badge {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--accent-color);
+            transition: all 0.3s ease;
+        }
+
+        .status-badge.active {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success-color);
+        }
+
+        /* Main Content */
+        .content {
+            padding: 30px;
+        }
+
+        .instruction {
+            color: var(--text-muted);
+            margin-bottom: 20px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        /* Controls / Buttons */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-start { background-color: var(--success-color); color: white; }
+        .btn-start:hover { background-color: #059669; }
+
+        .btn-stop { background-color: var(--accent-color); color: white; }
+        .btn-stop:hover { background-color: var(--accent-hover); }
+
+        .btn-save { background-color: #3b82f6; color: white; }
+        .btn-save:hover { background-color: #2563eb; }
+
+        .btn-clear { background-color: #64748b; color: white; }
+        .btn-clear:hover { background-color: #475569; }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Logger Terminal Output */
+        .log-container {
+            background-color: #090d16;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            padding: 20px;
+            position: relative;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-family: monospace;
+            border-bottom: 1px solid #1e293b;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .log-output {
+            width: 100%;
+            height: 200px;
+            background: transparent;
+            border: none;
+            color: #38bdf8;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 16px;
+            resize: none;
+            outline: none;
+            line-height: 1.5;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 15px;
+            font-size: 11px;
+            color: var(--text-muted);
+            border-top: 1px solid #334155;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>Keystroke Logger</h1>
+            <div id="statusBadge" class="status-badge">Status: Stopped</div>
+        </div>
+
+        <div class="content">
+            <p class="instruction">
+                Click <strong>Start Logging</strong> and type anywhere on this page to record your keystrokes. 
+                Click <strong>Save to File</strong> to download your log.
+            </p>
+
+            <div class="controls">
+                <button id="startBtn" class="btn btn-start">Start Logging</button>
+                <button id="stopBtn" class="btn btn-stop" disabled>Stop Logging</button>
+                <button id="clearBtn" class="btn btn-clear">Clear Log</button>
+                <button id="saveBtn" class="btn btn-save" disabled>Save to File</button>
+            </div>
+
+            <div class="log-container">
+                <div class="log-header">
+                    <span>LIVE_KEY_STREAM // OUTPUT</span>
+                    <span id="charCount">Keys Logged: 0</span>
+                </div>
+                <textarea id="logOutput" class="log-output" readonly placeholder="Waiting for logger to start..."></textarea>
+            </div>
+        </div>
+
+        <div class="footer">
+            Educational Cybersecurity Demonstration Platform © 2026
+        </div>
+    </div>
+
+    <script>
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const logOutput = document.getElementById('logOutput');
+        const statusBadge = document.getElementById('statusBadge');
+        const charCount = document.getElementById('charCount');
+
+        let isLogging = false;
+        let loggedData = "";
+        let totalKeys = 0;
+
+        function handleKeystroke(event) {
+            if (!isLogging) return;
+
+            let key = event.key;
+            totalKeys++;
+
+            if (key === " ") {
+                key = "[Space]";
+            } else if (key === "Enter") {
+                key = "[Enter]\n";
+            } else if (key === "Backspace") {
+                key = "[Backspace]";
+            } else if (key === "Tab") {
+                key = "[Tab]";
+            } else if (key.length > 1) {
+                key = `[${key}]`;
+            }
+
+            loggedData += key;
+            logOutput.value = loggedData;
+            charCount.textContent = `Keys Logged: ${totalKeys}`;
+            logOutput.scrollTop = logOutput.scrollHeight;
+        }
+
+        function startLogging() {
+            isLogging = true;
+            statusBadge.textContent = "Status: Logging Active";
+            statusBadge.classList.add('active');
+            logOutput.placeholder = "Listening for keystrokes... Type anywhere on the screen!";
+            
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            saveBtn.disabled = true;
+
+            window.addEventListener('keydown', handleKeystroke);
+        }
+
+        function stopLogging() {
+            isLogging = false;
+            statusBadge.textContent = "Status: Stopped";
+            statusBadge.classList.remove('active');
+            
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            if (loggedData.length > 0) {
+                saveBtn.disabled = false;
+            }
+
+            window.removeEventListener('keydown', handleKeystroke);
+        }
+
+        function clearLog() {
+            loggedData = "";
+            totalKeys = 0;
+            logOutput.value = "";
+            charCount.textContent = "Keys Logged: 0";
+            if (!isLogging) {
+                saveBtn.disabled = true;
+            }
+        }
+
+        function saveToFile() {
+            if (loggedData.length === 0) return;
+
+            const blob = new Blob([loggedData], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            
+            const downloadLink = document.createElement('a');
+            downloadLink.href = url;
+            downloadLink.download = `keystroke_log_${new Date().toISOString().slice(0,10)}.txt`;
+            
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+            
+            URL.revokeObjectURL(url);
+        }
+
+        startBtn.addEventListener('click', startLogging);
+        stopBtn.addEventListener('click', stopLogging);
+        clearBtn.addEventListener('click', clearLog);
+        saveBtn.addEventListener('click', saveToFile);
+    </script>
+</body>
+</html>
